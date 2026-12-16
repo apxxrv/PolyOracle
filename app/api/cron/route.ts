@@ -13,7 +13,10 @@ export async function GET(request: NextRequest) {
     const authHeader = request.headers.get('authorization');
     const cronSecret = process.env.CRON_SECRET;
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret?.trim()) {
+      return NextResponse.json({ error: 'Cron is not configured' }, { status: 503 });
+    }
+    if (authHeader !== `Bearer ${cronSecret}`) {
       console.log('❌ Unauthorized cron request');
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -35,7 +38,7 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString(),
       execution_time_ms: executionTime,
       signals_generated: result.signalsGenerated,
-      errors: result.errors,
+      error_count: result.errors.length,
       signals: result.signals.map(s => ({
         id: s.id,
         market_id: s.market_id,
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest) {
         action: s.action,
         confidence: s.confidence
       }))
-    });
+    }, { status: result.success ? 200 : 502 });
 
   } catch (error: any) {
     const executionTime = Date.now() - startTime;
@@ -54,7 +57,7 @@ export async function GET(request: NextRequest) {
         success: false,
         timestamp: new Date().toISOString(),
         execution_time_ms: executionTime,
-        error: error.message,
+        error: 'Signal generation failed',
         signals_generated: 0
       },
       { status: 500 }

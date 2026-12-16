@@ -3,6 +3,14 @@ import type { PolymarketMarket, PolymarketTrade } from '@/types/api';
 
 const GAMMA_API_BASE = 'https://gamma-api.polymarket.com';
 
+// Gamma returns outcomes and prices as JSON-encoded arrays on some markets.
+function asStrings(value: unknown): string[] {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch { return []; }
+  }
+  return Array.isArray(value) ? value.map(String) : [];
+}
+
 /**
  * Fetch active prediction markets from Polymarket
  */
@@ -17,7 +25,15 @@ export async function getActiveMarkets(limit: number = 50): Promise<PolymarketMa
       }
     });
 
-    return response.data || [];
+    if (!Array.isArray(response.data)) throw new Error('Unexpected Gamma market response');
+    return response.data.map(market => ({
+      ...market,
+      condition_id: market.condition_id || market.conditionId || market.id,
+      market_slug: market.market_slug || market.slug,
+      end_date_iso: market.end_date_iso || market.endDate,
+      outcomes: asStrings(market.outcomes),
+      outcomePrices: asStrings(market.outcomePrices),
+    }));
   } catch (error: any) {
     console.error('Error fetching Polymarket markets:', error.message);
     throw new Error(`Failed to fetch markets: ${error.message}`);
@@ -62,7 +78,8 @@ async function estimateWhaleTradesFromVolume(marketId: string): Promise<Polymark
   if (!market) return [];
   
   const volume = parseFloat(market.volume || '0');
-  const currentPrice = parseFloat(market.outcomePrices?.[0] || '0.5');
+  const currentPrice = Number(market.outcomePrices[0]);
+  if (!Number.isFinite(currentPrice) || currentPrice <= 0 || currentPrice > 1) return [];
   
   // Volume-based whale estimation
   let whaleCount = 0;
@@ -88,12 +105,13 @@ async function estimateWhaleTradesFromVolume(marketId: string): Promise<Polymark
     estimatedTrades.push({
       id: `estimated_${marketId}_${i}`,
       market: marketId,
-      asset_id: market.tokens?.[0]?.token_id || marketId,
+      asset_id: marketId,
       side: i % 2 === 0 ? 'BUY' : 'SELL',
       size: (avgWhaleSize / currentPrice).toString(),
       price: currentPrice.toString(),
       timestamp: new Date().toISOString(),
       maker_address: 'estimated',
+      taker_address: 'estimated',
       type: 'estimated'
     });
   }
@@ -110,7 +128,7 @@ export async function getMarket(marketId: string): Promise<PolymarketMarket | nu
     return markets.find(m => 
       m.condition_id === marketId || 
       m.market_slug === marketId ||
-      (m as any).id === marketId
+      m.id === marketId
     ) || null;
   } catch (error: any) {
     console.error(`Error fetching market ${marketId}:`, error.message);

@@ -52,7 +52,7 @@ export async function generateSignals(
         console.log(`\n🎯 Analyzing: "${market.question}"`);
 
         // Get market ID
-        const marketId = (market as any).condition_id || (market as any).id || market.market_slug;
+        const marketId = market.condition_id || market.id || market.market_slug;
 
         // Store/update market in database
         // Parse volume and liquidity safely
@@ -91,8 +91,9 @@ export async function generateSignals(
         // Store signals with score >= 40 (for demo/testing)
         // TODO: Raise to 70 for production
         if (analysis.score >= 40) {
-          // Store whale trades
+          // Volume estimates are inputs to the demo, never actual transactions.
           for (const trade of whaleTrades) {
+            if (trade.type === 'estimated') continue;
             await createWhaleTrade({
               market_id: marketId,
               asset_id: trade.asset_id,
@@ -100,7 +101,7 @@ export async function generateSignals(
               size: parseFloat(trade.size),
               price: parseFloat(trade.price),
               timestamp: new Date(trade.timestamp).toISOString(),
-              size_usd: trade.size_usd || 0
+              size_usd: Number(trade.size) * Number(trade.price)
             });
           }
 
@@ -126,12 +127,12 @@ export async function generateSignals(
             market_id: marketId,
             score: analysis.score,
             action: analysis.action,
-            entry_price: analysis.entry_price,
-            target_price: analysis.target_price,
+            entry_price: analysis.entry_price ?? null,
+            target_price: analysis.target_price ?? null,
             reasoning: analysis.reasoning,
             confidence: analysis.confidence,
             urgency: analysis.urgency,
-            whale_count: whaleTrades.length,
+            whale_count: whaleTrades.filter(t => t.type !== 'estimated').length,
             news_count: news.length,
             reddit_count: redditPosts.length
           });

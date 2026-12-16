@@ -2,6 +2,7 @@
 
 // Polymarket API types
 export interface PolymarketMarket {
+  id?: string;
   condition_id: string;
   question: string;
   market_slug: string;
@@ -31,6 +32,7 @@ export interface PolymarketTrade {
   price: string;
   side: 'BUY' | 'SELL';
   timestamp: string;
+  type?: 'estimated';
 }
 
 // NewsAPI types
