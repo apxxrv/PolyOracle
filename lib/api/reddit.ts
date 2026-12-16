@@ -43,7 +43,9 @@ async function getAccessToken(): Promise<string> {
     }
   );
 
-  cachedAccessToken = authResponse.data.access_token;
+  const token = authResponse.data.access_token;
+  if (typeof token !== 'string' || !token) throw new Error('Reddit returned no access token');
+  cachedAccessToken = token;
   // Token expires in 1 hour, cache for 50 minutes to be safe
   tokenExpiry = Date.now() + (50 * 60 * 1000);
 

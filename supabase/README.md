@@ -3,7 +3,7 @@
 ## Quick Setup
 
 1. **Go to Supabase SQL Editor**
-   - Visit: https://mvftgorbwdvmbsjcbcqe.supabase.co
+   - Open your own project in the [Supabase dashboard](https://supabase.com/dashboard).
    - Navigate to SQL Editor
 
 2. **Run the Schema**

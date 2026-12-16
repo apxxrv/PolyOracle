@@ -23,20 +23,25 @@ async function test() {
       side: 'BUY' as const,
       size: '20000',
       price: '0.65',
-      timestamp: Date.now(),
-      size_usd: 13000
+      timestamp: new Date().toISOString(),
+      maker_address: 'fixture-maker',
+      taker_address: 'fixture-taker'
     }
   ];
 
   const mockNews = [
     {
       title: 'Bitcoin ETF sees record inflows of $1B',
-      source: 'Bloomberg',
+      source: { id: null, name: 'Bloomberg' },
+      author: null, description: null, urlToImage: null, content: null,
+      publishedAt: new Date().toISOString(),
       url: 'https://example.com/news1'
     },
     {
       title: 'Major institutions increasing BTC holdings',
-      source: 'Reuters',
+      source: { id: null, name: 'Reuters' },
+      author: null, description: null, urlToImage: null, content: null,
+      publishedAt: new Date().toISOString(),
       url: 'https://example.com/news2'
     }
   ];
@@ -44,8 +49,10 @@ async function test() {
   const mockReddit = [
     {
       title: 'Bitcoin momentum building - technical analysis',
-      upvoteRatio: 0.95,
-      numComments: 45,
+      upvote_ratio: 0.95,
+      num_comments: 45,
+      id: 'fixture', author: 'test', subreddit: 'test', selftext: '',
+      created_utc: Math.floor(Date.now() / 1000), score: 20, permalink: '/r/test',
       url: 'https://reddit.com/r/test'
     }
   ];
@@ -60,25 +67,12 @@ async function test() {
   );
 
   console.log('✅ Analysis complete!\n');
-  console.log('SIGNAL SCORE:', analysis.signalScore, '/100\n');
-  
-  console.log('REASONING:');
-  console.log('- Whale Activity:', analysis.reasoning.whaleActivity.score, '/20');
-  console.log('  ', analysis.reasoning.whaleActivity.notes);
-  console.log('- News Catalysts:', analysis.reasoning.newsCatalysts.score, '/25');
-  console.log('  ', analysis.reasoning.newsCatalysts.notes);
-  console.log('- Reddit Sentiment:', analysis.reasoning.redditSentiment.score, '/20');
-  console.log('  ', analysis.reasoning.redditSentiment.notes);
-  console.log('- Technical Factors:', analysis.reasoning.technicalFactors.score, '/15');
-  console.log('  ', analysis.reasoning.technicalFactors.notes);
-  console.log('- Market Mispricing:', analysis.reasoning.marketMispricing.score, '/20');
-  console.log('  ', analysis.reasoning.marketMispricing.notes);
-  
-  console.log('\nRECOMMENDATION:');
-  console.log('- Action:', analysis.recommendation.action);
-  console.log('- Entry Price:', analysis.recommendation.entryPrice || 'N/A');
+  console.log('SIGNAL SCORE:', analysis.score, '/100\n');
+  console.log('REASONING:', analysis.reasoning);
+  console.log('- Action:', analysis.action);
+  console.log('- Entry Price:', analysis.entry_price ?? 'N/A');
 
   console.log('\n🎉 Claude AI working!');
 }
 
-test().catch(console.error);
+test().catch(error => { console.error(error); process.exitCode = 1; });

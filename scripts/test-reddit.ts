@@ -14,8 +14,8 @@ async function test() {
   
   posts.forEach((post, i) => {
     console.log(`${i + 1}. ${post.title}`);
-    console.log(`   Upvote Ratio: ${(post.upvoteRatio * 100).toFixed(0)}%`);
-    console.log(`   Comments: ${post.numComments}`);
+    console.log(`   Upvote Ratio: ${(post.upvote_ratio * 100).toFixed(0)}%`);
+    console.log(`   Comments: ${post.num_comments}`);
     console.log(`   URL: ${post.url}\n`);
   });
 
